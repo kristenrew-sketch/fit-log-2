@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-status-bar-style" content="default" />
+<title>Fitlog</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Lora:wght@400;600;700&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --bg: #f5f3ef;
+    --surface: #ffffff;
+    --border: #e4e0d8;
+    --text: #1c1c1a;
+    --muted: #8a8578;
+    --accent: #2d6a4f;
+    --accent-light: #e8f5ee;
+    --accent-mid: #52b788;
+    --danger: #b5351e;
+    --warn: #c87941;
+    --protein: #2563a8;
+    --carbs: #7c3aad;
+    --fat: #c87941;
+    --radius: 12px;
+    --shadow: 0 1px 3px rgba(0,0,0,0.06), 0 1px 2px rgba(0,0,0,0.04);
+  }
+
+  html, body {
+    height: 100%;
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  #app { max-width: 480px; margin: 0 auto; min-height: 100vh; display: flex; flex-direction: column; }
+
+  /* ── Header ── */
+  header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 16px 20px 0;
+    position: sticky; top: 0; z-index: 100;
+    box-shadow: var(--shadow);
+  }
+  .header-top { display: flex; align-items: baseline; gap: 6px; margin-bottom: 12px; }
+  .logo-bold { font-family: 'Lora', serif; font-size: 22px; font-weight: 700; color: var(--accent); letter-spacing: -0.02em; }
+  .logo-light { font-family: 'Lora', serif; font-size: 22px; font-weight: 400; color: var(--text); }
+  .header-date { font-size: 11px; color: var(--muted); margin-left: 6px; }
+
+  /* ── Tabs ── */
+  .tabs { display: flex; }
+  .tab-btn {
+    flex: 1; background: none; border: none; border-bottom: 2px solid transparent;
+    padding: 9px 0; font-family: 'DM Sans', sans-serif; font-size: 12px; font-weight: 500;
+    color: var(--muted); cursor: pointer; transition: color 0.15s, border-color 0.15s;
+    letter-spacing: 0.02em; text-transform: uppercase;
+  }
+  .tab-btn.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 700; }
+
+  /* ── Content ── */
+  main { flex: 1; padding: 16px; overflow-y: auto; }
+
+  /* ── Cards ── */
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    padding: 16px 18px;
+    margin-bottom: 12px;
+    box-shadow: var(--shadow);
+    animation: fadeUp 0.2s ease both;
+  }
+  @keyframes fadeUp { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: translateY(0); } }
+
+  .section-label {
+    font-size: 10px; font-weight: 700; letter-spacing: 0.1em;
+    text-transform: uppercase; color: var(--muted); margin-bottom: 10px;
+  }
+
+  /* ── Grid stats ── */
+  .stat-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin-bottom: 12px; }
+  .stat-card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: var(--radius); padding: 14px 16px; box-shadow: var(--shadow);
+    animation: fadeUp 0.2s ease both;
+  }
+  .stat-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.05em; }
+  .stat-value { font-family: 'Lora', serif; font-size: 26px; font-weight: 700; line-height: 1; }
+  .stat-unit { font-family: 'DM Sans', sans-serif; font-size: 12px; color: var(--muted); margin-left: 3px; font-weight: 400; }
+  .stat-badge { display: inline-block; margin-top: 5px; padding: 2px 8px; border-radius: 999px; font-size: 10px; font-weight: 700; }
+
+  /* ── Macro bar ── */
+  .macro-bar-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+  .macro-bar-track { height: 6px; background: var(--border); border-radius: 999px; overflow: hidden; margin-bottom: 10px; }
+  .macro-bar-fill { height: 100%; border-radius: 999px; transition: width 0.5s ease; }
+  .macro-pills { display: flex; gap: 8px; }
+  .macro-pill { flex: 1; text-align: center; background: var(--bg); border-radius: 8px; padding: 7px 0; }
+  .macro-pill-label { font-size: 10px; color: var(--muted); margin-bottom: 2px; }
+  .macro-pill-val { font-weight: 700; font-size: 15px; }
+  .macro-pill-unit { font-size: 10px; color: var(--muted); font-weight: 400; }
+
+  /* ── Form elements ── */
+  .form-group { margin-bottom: 10px; }
+  .form-label { font-size: 11px; color: var(--muted); display: block; margin-bottom: 4px; font-weight: 500; }
+  .input-wrap {
+    display: flex; align-items: center;
+    border: 1px solid var(--border); border-radius: 8px;
+    background: var(--bg); overflow: hidden;
+    transition: border-color 0.15s;
+  }
+  .input-wrap:focus-within { border-color: var(--accent-mid); }
+  .input-wrap input {
+    flex: 1; border: none; background: transparent;
+    padding: 9px 12px; font-size: 14px; font-family: 'DM Sans', sans-serif;
+    outline: none; color: var(--text);
+  }
+  .input-wrap input::placeholder { color: var(--muted); }
+  .input-unit { padding: 0 12px; color: var(--muted); font-size: 12px; white-space: nowrap; }
+  .input-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .input-row-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 8px; }
+
+  /* ── Buttons ── */
+  .btn {
+    display: inline-flex; align-items: center; gap: 6px;
+    padding: 9px 18px; border-radius: 8px; font-family: 'DM Sans', sans-serif;
+    font-weight: 600; font-size: 13px; cursor: pointer; border: none;
+    transition: opacity 0.15s, transform 0.1s; white-space: nowrap;
+  }
+  .btn:active { transform: scale(0.97); }
+  .btn:disabled { opacity: 0.45; cursor: not-allowed; pointer-events: none; }
+  .btn-primary { background: var(--accent); color: #fff; }
+  .btn-ghost { background: transparent; border: 1px solid var(--border); color: var(--text); }
+  .btn-danger { background: var(--danger); color: #fff; }
+  .btn-full { width: 100%; justify-content: center; margin-top: 12px; }
+
+  /* ── Type chips ── */
+  .chip-row { display: flex; flex-wrap: wrap; gap: 6px; }
+  .chip {
+    padding: 5px 12px; border-radius: 999px; font-size: 11px; font-weight: 600;
+    cursor: pointer; border: 1px solid var(--border); background: var(--bg);
+    color: var(--muted); transition: all 0.15s;
+  }
+  .chip.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent); }
+
+  /* ── List rows ── */
+  .list-row {
+    display: flex; justify-content: space-between; align-items: flex-start;
+    padding: 9px 0; border-bottom: 1px solid var(--border);
+  }
+  .list-row:last-child { border-bottom: none; padding-bottom: 0; }
+  .list-row:first-child { padding-top: 0; }
+  .row-title { font-weight: 600; font-size: 14px; }
+  .row-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .row-meta { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 4px; }
+  .row-meta span { font-size: 11px; color: var(--muted); }
+  .del-btn {
+    background: none; border: none; cursor: pointer; color: var(--muted);
+    font-size: 18px; line-height: 1; padding: 2px 4px; transition: color 0.15s;
+    flex-shrink: 0; margin-left: 10px;
+  }
+  .del-btn:hover { color: var(--danger); }
+
+  /* ── Preview box ── */
+  .preview-box {
+    background: var(--accent-light); border-radius: 10px;
+    padding: 12px; margin-top: 10px; animation: fadeUp 0.2s ease;
+  }
+  .preview-title { font-weight: 700; margin-bottom: 2px; }
+  .preview-serving { font-size: 12px; color: var(--muted); margin-bottom: 8px; }
+  .preview-macros { display: flex; gap: 14px; margin-bottom: 10px; }
+  .preview-macro { text-align: center; }
+  .preview-macro-label { font-size: 10px; color: var(--muted); }
+  .preview-macro-val { font-weight: 700; font-size: 15px; }
+  .preview-macro-unit { font-size: 10px; color: var(--muted); }
+  .preview-actions { display: flex; gap: 8px; }
+
+  /* ── Loading spinner ── */
+  .spinner {
+    display: inline-block; width: 14px; height: 14px;
+    border: 2px solid rgba(255,255,255,0.4); border-top-color: #fff;
+    border-radius: 50%; animation: spin 0.6s linear infinite;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  /* ── Error ── */
+  .error-msg { color: var(--danger); font-size: 12px; margin-top: 5px; }
+
+  /* ── Empty state ── */
+  .empty { text-align: center; padding: 48px 20px; color: var(--muted); }
+  .empty-icon { font-size: 36px; margin-bottom: 10px; }
+  .empty-title { font-weight: 600; color: var(--text); margin-bottom: 4px; }
+  .empty-sub { font-size: 13px; }
+
+  /* ── Weight chart ── */
+  .chart-wrap { overflow-x: auto; padding-bottom: 4px; }
+  canvas { display: block; }
+
+  /* ── Tabs panel ── */
+  .tab-panel { display: none; }
+  .tab-panel.active { display: block; }
+
+  /* ── Toast ── */
+  #toast {
+    position: fixed; bottom: 24px; left: 50%; transform: translateX(-50%) translateY(20px);
+    background: var(--text); color: #fff; padding: 9px 18px; border-radius: 999px;
+    font-size: 13px; font-weight: 500; opacity: 0; transition: all 0.3s; z-index: 999;
+    pointer-events: none; white-space: nowrap;
+  }
+  #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+  /* ── Search row ── */
+  .search-row { display: flex; gap: 8px; align-items: flex-end; }
+  .search-row .form-group { flex: 1; margin-bottom: 0; }
+</style>
+</head>
+<body>
+<div id="app">
+  <header>
+    <div class="header-top">
+      <span class="logo-bold">Fit</span><span class="logo-light">log</span>
+      <span class="header-date" id="headerDate"></span>
+    </div>
+    <nav class="tabs">
+      <button class="tab-btn active" onclick="switchTab(0)">Dashboard</button>
+      <button class="tab-btn" onclick="switchTab(1)">Weight</button>
+      <button class="tab-btn" onclick="switchTab(2)">Nutrition</button>
+      <button class="tab-btn" onclick="switchTab(3)">Exercise</button>
+    </nav>
+  </header>
+
+  <main>
+    <!-- DASHBOARD -->
+    <div class="tab-panel active" id="panel-0">
+      <div class="stat-grid">
+        <div class="stat-card">
+          <div class="stat-label">Current Weight</div>
+          <div><span class="stat-value" id="dash-weight">—</span><span class="stat-unit" id="dash-weight-unit"></span></div>
+          <div id="dash-weight-delta"></div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-label">Cals Today</div>
+          <div><span class="stat-value" id="dash-cals">0</span><span class="stat-unit">kcal</span></div>
+          <div id="dash-burned-badge"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="section-label">Today's Macros</div>
+        <div id="dash-macro-bar"></div>
+      </div>
+
+      <div class="card" id="dash-exercise-card" style="display:none">
+        <div class="section-label">Today's Workouts</div>
+        <div id="dash-exercise-list"></div>
+      </div>
+
+      <div class="card" id="dash-food-card" style="display:none">
+        <div class="section-label">Today's Food</div>
+        <div id="dash-food-list"></div>
+      </div>
+
+      <div class="empty" id="dash-empty">
+        <div class="empty-icon">📋</div>
+        <div class="empty-title">Nothing logged yet</div>
+        <div class="empty-sub">Start by logging a weight check-in or some food</div>
+      </div>
+    </div>
+
+    <!-- WEIGHT -->
+    <div class="tab-panel" id="panel-1">
+      <div class="card">
+        <div class="section-label">Log Check-in</div>
+        <div class="form-group">
+          <label class="form-label">Weight</label>
+          <div class="input-wrap">
+            <input type="number" id="w-weight" placeholder="0.0" step="0.1" />
+            <span class="input-unit">lbs</span>
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Note (optional)</label>
+          <div class="input-wrap">
+            <input type="text" id="w-note" placeholder="Morning, post-workout…" />
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="addWeight()">Add Check-in</button>
+      </div>
+
+      <div class="card" id="weight-history-card" style="display:none">
+        <div class="section-label">History</div>
+        <div id="weight-list"></div>
+      </div>
+    </div>
+
+    <!-- NUTRITION -->
+    <div class="tab-panel" id="panel-2">
+      <div class="card">
+        <div class="section-label">Log Food</div>
+        <div class="search-row">
+          <div class="form-group">
+            <label class="form-label">Food name</label>
+            <div class="input-wrap">
+              <input type="text" id="n-food" placeholder="e.g. oatmeal with banana" onkeydown="if(event.key==='Enter') lookupMacros()" />
+            </div>
+          </div>
+          <button class="btn btn-primary" id="n-lookup-btn" onclick="lookupMacros()" style="margin-bottom:0">Look Up</button>
+        </div>
+        <div class="error-msg" id="n-error" style="display:none"></div>
+        <div id="n-preview" style="display:none"></div>
+      </div>
+
+      <div class="card" id="nutrition-summary-card" style="display:none">
+        <div class="section-label">Today's Summary</div>
+        <div id="nutrition-macro-bar"></div>
+      </div>
+
+      <div class="card" id="nutrition-list-card" style="display:none">
+        <div class="section-label">Today's Entries</div>
+        <div id="nutrition-list"></div>
+      </div>
+    </div>
+
+    <!-- EXERCISE -->
+    <div class="tab-panel" id="panel-3">
+      <div class="card">
+        <div class="section-label">Log Exercise</div>
+        <div class="form-group">
+          <label class="form-label">Exercise name</label>
+          <div class="input-wrap">
+            <input type="text" id="e-name" placeholder="e.g. Bench Press, 5k Run" />
+          </div>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Type</label>
+          <div class="chip-row" id="e-type-chips">
+            <span class="chip active" onclick="selectType(this,'Strength')">Strength</span>
+            <span class="chip" onclick="selectType(this,'Cardio')">Cardio</span>
+            <span class="chip" onclick="selectType(this,'HIIT')">HIIT</span>
+            <span class="chip" onclick="selectType(this,'Flexibility')">Flexibility</span>
+            <span class="chip" onclick="selectType(this,'Other')">Other</span>
+          </div>
+        </div>
+        <div class="input-row" style="margin-bottom:10px">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Duration</label>
+            <div class="input-wrap"><input type="number" id="e-duration" placeholder="0" /><span class="input-unit">min</span></div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Calories burned</label>
+            <div class="input-wrap"><input type="number" id="e-cals" placeholder="0" /><span class="input-unit">kcal</span></div>
+          </div>
+        </div>
+        <!-- Strength fields -->
+        <div id="e-strength-fields" class="input-row-3" style="margin-bottom:10px">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Sets</label>
+            <div class="input-wrap"><input type="number" id="e-sets" placeholder="0" /></div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Reps</label>
+            <div class="input-wrap"><input type="number" id="e-reps" placeholder="0" /></div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Weight</label>
+            <div class="input-wrap"><input type="number" id="e-lbs" placeholder="0" /><span class="input-unit">lbs</span></div>
+          </div>
+        </div>
+        <!-- Cardio fields -->
+        <div id="e-cardio-fields" class="input-row" style="margin-bottom:10px;display:none">
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Distance</label>
+            <div class="input-wrap"><input type="number" id="e-distance" placeholder="0" step="0.01" /><span class="input-unit">mi</span></div>
+          </div>
+          <div class="form-group" style="margin:0">
+            <label class="form-label">Pace</label>
+            <div class="input-wrap"><input type="text" id="e-pace" placeholder="0:00" /><span class="input-unit">/mi</span></div>
+          </div>
+        </div>
+        <button class="btn btn-primary btn-full" onclick="addExercise()">Add Exercise</button>
+      </div>
+
+      <div class="card" id="exercise-list-card" style="display:none">
+        <div class="section-label">Today's Workouts</div>
+        <div id="exercise-list"></div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<div id="toast"></div>
+
+<script>
+// ── State ──────────────────────────────────────────────────────────────────
+let state = {
+  weightLog: [],
+  nutritionLog: [],
+  exerciseLog: [],
+};
+
+function load() {
+  try { const s = localStorage.getItem('fitlog'); if (s) state = JSON.parse(s); } catch(e) {}
+}
+function save() {
+  try { localStorage.setItem('fitlog', JSON.stringify(state)); } catch(e) {}
+}
+
+load();
+
+// ── Utilities ─────────────────────────────────────────────────────────────
+function today() { return new Date().toLocaleDateString(); }
+
+function toast(msg) {
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('show');
+  setTimeout(() => el.classList.remove('show'), 2200);
+}
+
+function formatDate() {
+  return new Date().toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+document.getElementById('headerDate').textContent = formatDate();
+
+// ── Tabs ──────────────────────────────────────────────────────────────────
+let currentTab = 0;
+function switchTab(i) {
+  document.querySelectorAll('.tab-panel').forEach((p, idx) => p.classList.toggle('active', idx === i));
+  document.querySelectorAll('.tab-btn').forEach((b, idx) => b.classList.toggle('active', idx === i));
+  currentTab = i;
+  if (i === 0) renderDashboard();
+  if (i === 1) renderWeightList();
+  if (i === 2) renderNutrition();
+  if (i === 3) renderExercise();
+}
+
+// ── Macro Bar HTML ─────────────────────────────────────────────────────────
+function macroBarHTML(protein, carbs, fat, calories, goal) {
+  goal = goal || 2000;
+  const pct = Math.min((calories / goal) * 100, 100);
+  const color = pct > 90 ? 'var(--danger)' : 'var(--accent-mid)';
+  return `
+    <div class="macro-bar-row">
+      <span style="font-size:12px;color:var(--muted)">Calories</span>
+      <span style="font-size:12px;font-weight:700">${Math.round(calories)} / ${goal} kcal</span>
+    </div>
+    <div class="macro-bar-track">
+      <div class="macro-bar-fill" style="width:${pct}%;background:${color}"></div>
+    </div>
+    <div class="macro-pills">
+      <div class="macro-pill">
+        <div class="macro-pill-label">Protein</div>
+        <div class="macro-pill-val" style="color:var(--protein)">${Math.round(protein)}<span class="macro-pill-unit">g</span></div>
+      </div>
+      <div class="macro-pill">
+        <div class="macro-pill-label">Carbs</div>
+        <div class="macro-pill-val" style="color:var(--carbs)">${Math.round(carbs)}<span class="macro-pill-unit">g</span></div>
+      </div>
+      <div class="macro-pill">
+        <div class="macro-pill-label">Fat</div>
+        <div class="macro-pill-val" style="color:var(--fat)">${Math.round(fat)}<span class="macro-pill-unit">g</span></div>
+      </div>
+    </div>`;
+}
+
+// ── Dashboard ─────────────────────────────────────────────────────────────
+function renderDashboard() {
+  const t = today();
+  const wLog = state.weightLog;
+  const todayFood = state.nutritionLog.filter(e => e.date === t);
+  const todayEx = state.exerciseLog.filter(e => e.date === t);
+
+  const totalCals = todayFood.reduce((s, e) => s + (e.macros?.calories || 0), 0);
+  const totalP = todayFood.reduce((s, e) => s + (e.macros?.protein || 0), 0);
+  const totalC = todayFood.reduce((s, e) => s + (e.macros?.carbs || 0), 0);
+  const totalF = todayFood.reduce((s, e) => s + (e.macros?.fat || 0), 0);
+  const totalBurned = todayEx.reduce((s, e) => s + (Number(e.caloriesBurned) || 0), 0);
+
+  // Weight
+  const latest = wLog[wLog.length - 1];
+  const el = document.getElementById('dash-weight');
+  const unitEl = document.getElementById('dash-weight-unit');
+  if (latest) { el.textContent = latest.weight; unitEl.textContent = 'lbs'; }
+  else { el.textContent = '—'; unitEl.textContent = ''; }
+
+  const deltaEl = document.getElementById('dash-weight-delta');
+  if (wLog.length > 1) {
+    const delta = (latest.weight - wLog[0].weight).toFixed(1);
+    const pos = Number(delta) > 0;
+    deltaEl.innerHTML = `<span class="stat-badge" style="background:${pos?'#fde8e8':'var(--accent-light)'};color:${pos?'var(--danger)':'var(--accent)'}">${pos?'+':''}${delta} lbs total</span>`;
+  } else { deltaEl.innerHTML = ''; }
+
+  document.getElementById('dash-cals').textContent = Math.round(totalCals);
+  const burnedEl = document.getElementById('dash-burned-badge');
+  burnedEl.innerHTML = totalBurned > 0 ? `<span class="stat-badge" style="background:var(--accent-light);color:var(--accent)">−${totalBurned} burned</span>` : '';
+
+  document.getElementById('dash-macro-bar').innerHTML = macroBarHTML(totalP, totalC, totalF, totalCals);
+
+  // Exercise
+  const exCard = document.getElementById('dash-exercise-card');
+  const exList = document.getElementById('dash-exercise-list');
+  if (todayEx.length > 0) {
+    exCard.style.display = '';
+    exList.innerHTML = todayEx.map(e => `
+      <div class="list-row">
+        <div><div class="row-title">${e.name}</div></div>
+        <div style="font-size:12px;color:var(--muted);text-align:right">${[e.duration&&`${e.duration} min`,e.caloriesBurned&&`${e.caloriesBurned} kcal`].filter(Boolean).join(' · ')}</div>
+      </div>`).join('');
+  } else exCard.style.display = 'none';
+
+  // Food
+  const foodCard = document.getElementById('dash-food-card');
+  const foodList = document.getElementById('dash-food-list');
+  if (todayFood.length > 0) {
+    foodCard.style.display = '';
+    foodList.innerHTML = todayFood.map(e => `
+      <div class="list-row">
+        <div><div class="row-title">${e.food}</div><div class="row-sub">${e.macros?.serving||''}</div></div>
+        <div style="font-weight:700;font-size:14px">${Math.round(e.macros?.calories||0)}<span style="font-size:11px;color:var(--muted);font-weight:400"> kcal</span></div>
+      </div>`).join('');
+  } else foodCard.style.display = 'none';
+
+  const isEmpty = wLog.length === 0 && state.nutritionLog.length === 0 && state.exerciseLog.length === 0;
+  document.getElementById('dash-empty').style.display = isEmpty ? '' : 'none';
+}
+
+// ── Weight ─────────────────────────────────────────────────────────────────
+function addWeight() {
+  const w = document.getElementById('w-weight').value;
+  const n = document.getElementById('w-note').value;
+  if (!w) return;
+  state.weightLog.push({
+    weight: parseFloat(w), note: n,
+    date: today(),
+    time: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+  });
+  save();
+  document.getElementById('w-weight').value = '';
+  document.getElementById('w-note').value = '';
+  renderWeightList();
+  toast('Weight logged ✓');
+}
+
+function removeWeight(i) {
+  state.weightLog.splice(i, 1);
+  save(); renderWeightList();
+}
+
+function renderWeightList() {
+  const list = document.getElementById('weight-list');
+  const card = document.getElementById('weight-history-card');
+  const log = state.weightLog;
+  if (!log.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  list.innerHTML = [...log].reverse().map((e, ri) => {
+    const i = log.length - 1 - ri;
+    return `<div class="list-row">
+      <div>
+        <span style="font-family:'Lora',serif;font-weight:700;font-size:18px">${e.weight}</span>
+        <span style="font-size:12px;color:var(--muted);margin-left:3px">lbs</span>
+        ${e.note ? `<div class="row-sub">${e.note}</div>` : ''}
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        <div style="text-align:right;font-size:11px;color:var(--muted)">${e.date}<br/>${e.time}</div>
+        <button class="del-btn" onclick="removeWeight(${i})">×</button>
+      </div>
+    </div>`;
+  }).join('');
+}
+
+// ── Nutrition ──────────────────────────────────────────────────────────────
+let previewData = null;
+
+async function lookupMacros() {
+  const food = document.getElementById('n-food').value.trim();
+  if (!food) return;
+  const btn = document.getElementById('n-lookup-btn');
+  const errEl = document.getElementById('n-error');
+  const prevEl = document.getElementById('n-preview');
+  btn.innerHTML = '<span class="spinner"></span>';
+  btn.disabled = true;
+  errEl.style.display = 'none';
+  prevEl.style.display = 'none';
+  previewData = null;
+
+  try {
+    const res = await fetch('https://api.anthropic.com/v1/messages', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-20250514',
+        max_tokens: 300,
+        messages: [{
+          role: 'user',
+          content: `Give me the macros for: "${food}" (1 typical serving). Respond ONLY with a JSON object, no markdown, no extra text. Format: {"food":"name","serving":"e.g. 1 cup (240g)","calories":123,"protein":12,"carbs":15,"fat":5}`
+        }]
+      })
+    });
+    const data = await res.json();
+    const text = data.content?.find(b => b.type === 'text')?.text || '';
+    previewData = JSON.parse(text.trim());
+    prevEl.style.display = '';
+    prevEl.innerHTML = `
+      <div class="preview-box">
+        <div class="preview-title">${previewData.food}</div>
+        <div class="preview-serving">${previewData.serving}</div>
+        <div class="preview-macros">
+          <div class="preview-macro"><div class="preview-macro-label">Calories</div><div class="preview-macro-val">${Math.round(previewData.calories)}<span class="preview-macro-unit"> kcal</span></div></div>
+          <div class="preview-macro"><div class="preview-macro-label">Protein</div><div class="preview-macro-val" style="color:var(--protein)">${Math.round(previewData.protein)}<span class="preview-macro-unit">g</span></div></div>
+          <div class="preview-macro"><div class="preview-macro-label">Carbs</div><div class="preview-macro-val" style="color:var(--carbs)">${Math.round(previewData.carbs)}<span class="preview-macro-unit">g</span></div></div>
+          <div class="preview-macro"><div class="preview-macro-label">Fat</div><div class="preview-macro-val" style="color:var(--fat)">${Math.round(previewData.fat)}<span class="preview-macro-unit">g</span></div></div>
+        </div>
+        <div class="preview-actions">
+          <button class="btn btn-primary" onclick="addFood()">Add to Log</button>
+          <button class="btn btn-ghost" onclick="cancelPreview()">Cancel</button>
+        </div>
+      </div>`;
+  } catch(e) {
+    errEl.textContent = "Couldn't find macros. Try a more specific food name.";
+    errEl.style.display = '';
+  }
+
+  btn.innerHTML = 'Look Up';
+  btn.disabled = false;
+}
+
+function addFood() {
+  if (!previewData) return;
+  state.nutritionLog.push({ food: previewData.food, macros: previewData, date: today() });
+  save();
+  previewData = null;
+  document.getElementById('n-food').value = '';
+  document.getElementById('n-preview').style.display = 'none';
+  renderNutrition();
+  toast('Food logged ✓');
+}
+
+function cancelPreview() {
+  previewData = null;
+  document.getElementById('n-preview').style.display = 'none';
+}
+
+function removeFood(i) {
+  state.nutritionLog.splice(i, 1);
+  save(); renderNutrition();
+}
+
+function renderNutrition() {
+  const t = today();
+  const todayEntries = state.nutritionLog.filter(e => e.date === t);
+  const totalCals = todayEntries.reduce((s, e) => s + (e.macros?.calories || 0), 0);
+  const totalP = todayEntries.reduce((s, e) => s + (e.macros?.protein || 0), 0);
+  const totalC = todayEntries.reduce((s, e) => s + (e.macros?.carbs || 0), 0);
+  const totalF = todayEntries.reduce((s, e) => s + (e.macros?.fat || 0), 0);
+
+  const sumCard = document.getElementById('nutrition-summary-card');
+  const listCard = document.getElementById('nutrition-list-card');
+  const list = document.getElementById('nutrition-list');
+
+  if (todayEntries.length > 0) {
+    sumCard.style.display = '';
+    document.getElementById('nutrition-macro-bar').innerHTML = macroBarHTML(totalP, totalC, totalF, totalCals);
+    listCard.style.display = '';
+    list.innerHTML = todayEntries.map((e, i) => {
+      const realIdx = state.nutritionLog.indexOf(e);
+      return `<div class="list-row">
+        <div>
+          <div class="row-title">${e.food}</div>
+          <div class="row-sub">${e.macros?.serving||''} · P:${Math.round(e.macros?.protein||0)}g C:${Math.round(e.macros?.carbs||0)}g F:${Math.round(e.macros?.fat||0)}g</div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px">
+          <span style="font-weight:700;font-size:14px">${Math.round(e.macros?.calories||0)}<span style="font-size:11px;color:var(--muted);font-weight:400"> kcal</span></span>
+          <button class="del-btn" onclick="removeFood(${realIdx})">×</button>
+        </div>
+      </div>`;
+    }).join('');
+  } else {
+    sumCard.style.display = 'none';
+    listCard.style.display = 'none';
+  }
+}
+
+// ── Exercise ──────────────────────────────────────────────────────────────
+let exType = 'Strength';
+
+function selectType(el, type) {
+  exType = type;
+  document.querySelectorAll('#e-type-chips .chip').forEach(c => c.classList.remove('active'));
+  el.classList.add('active');
+  document.getElementById('e-strength-fields').style.display = (type === 'Strength' || type === 'HIIT') ? '' : 'none';
+  document.getElementById('e-cardio-fields').style.display = type === 'Cardio' ? '' : 'none';
+}
+
+function addExercise() {
+  const name = document.getElementById('e-name').value.trim();
+  if (!name) return;
+  state.exerciseLog.push({
+    name, type: exType,
+    duration: document.getElementById('e-duration').value,
+    caloriesBurned: document.getElementById('e-cals').value,
+    sets: document.getElementById('e-sets').value,
+    reps: document.getElementById('e-reps').value,
+    weight: document.getElementById('e-lbs').value,
+    distance: document.getElementById('e-distance').value,
+    pace: document.getElementById('e-pace').value,
+    date: today()
+  });
+  save();
+  ['e-name','e-duration','e-cals','e-sets','e-reps','e-lbs','e-distance','e-pace'].forEach(id => {
+    const el = document.getElementById(id); if (el) el.value = '';
+  });
+  renderExercise();
+  toast('Exercise logged ✓');
+}
+
+function removeExercise(i) {
+  state.exerciseLog.splice(i, 1);
+  save(); renderExercise();
+}
+
+function renderExercise() {
+  const t = today();
+  const todayEx = state.exerciseLog.filter(e => e.date === t);
+  const card = document.getElementById('exercise-list-card');
+  const list = document.getElementById('exercise-list');
+  if (!todayEx.length) { card.style.display = 'none'; return; }
+  card.style.display = '';
+  list.innerHTML = todayEx.map(e => {
+    const realIdx = state.exerciseLog.indexOf(e);
+    const meta = [
+      e.duration && `⏱ ${e.duration} min`,
+      e.caloriesBurned && `🔥 ${e.caloriesBurned} kcal`,
+      e.sets && e.reps && `💪 ${e.sets}×${e.reps}${e.weight?' @ '+e.weight+' lbs':''}`,
+      e.distance && `📍 ${e.distance} mi`,
+      e.pace && `⚡ ${e.pace}/mi`
+    ].filter(Boolean);
+    return `<div class="list-row">
+      <div style="flex:1">
+        <div class="row-title">${e.name}</div>
+        <span class="chip active" style="margin:4px 0;font-size:10px;padding:3px 9px">${e.type}</span>
+        ${meta.length ? `<div class="row-meta">${meta.map(m=>`<span>${m}</span>`).join('')}</div>` : ''}
+      </div>
+      <button class="del-btn" onclick="removeExercise(${realIdx})">×</button>
+    </div>`;
+  }).join('');
+}
+
+// ── Init ──────────────────────────────────────────────────────────────────
+renderDashboard();
+</script>
+</body>
+</html>
